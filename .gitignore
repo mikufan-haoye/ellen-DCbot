@@ -1,0 +1,21 @@
+# 金鑰與個人資料,絕對不要推上去
+.env
+*.env
+*token*.json
+.spotify_cache
+data/
+*.log
+
+# 備份、環境、大檔
+backup_*/
+.venv/
+__pycache__/
+*.pyc
+*.exe
+*.webm
+*.wav
+*.mp3
+build/
+dist/
+
+遊戲素材/

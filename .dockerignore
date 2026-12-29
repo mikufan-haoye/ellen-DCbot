@@ -1,0 +1,12 @@
+.git
+.env
+*.env
+data
+*.log
+backup_*
+.venv
+__pycache__
+*.exe
+*.webm
+
+遊戲素材/
