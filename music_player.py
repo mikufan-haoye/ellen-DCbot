@@ -4,20 +4,17 @@
 """
 from __future__ import annotations
 
-import asyncio
 import logging
 
 import discord
 
 import config
 import music_common
-import music_spotify
 import music_youtube
 
 log = logging.getLogger("music.player")
 
 _panels: dict[int, discord.Message] = {}
-_pollers: dict[int, asyncio.Task] = {}
 _last: dict[int, dict] = {}            # 上次畫面的內容,沒變就不用編輯訊息
 
 
@@ -44,21 +41,6 @@ async def _state(guild: discord.Guild) -> dict:
             st.update(title="載入中…", status="載入中")
         else:
             st.update(title="佇列播完了", status="已停止")
-    elif mode == "spotify":
-        st["source"] = "Spotify"
-        st["volume"] = config.RELAY_VOLUME
-        try:
-            info = await music_spotify.playback_info()
-            _, upcoming = await music_spotify.get_queue_info()
-            st["upcoming"] = upcoming
-        except Exception as e:
-            log.warning("讀取 Spotify 狀態失敗:%s", e)
-            info = None
-        if info:
-            st.update(title=info["title"], artist=info["artist"], duration=info["duration"],
-                      thumbnail=info["thumbnail"], status="播放中" if info["playing"] else "已暫停")
-        else:
-            st.update(title="等待 Spotify…", status="轉播中")
     return st
 
 
@@ -107,8 +89,6 @@ async def control(guild: discord.Guild, action: str) -> str:
 
     if action in ("stop", "leave"):
         music_youtube.clear_queue(gid)
-        if mode == "spotify":
-            await music_spotify.control("pause")
         music_common.set_mode(gid, None)
         if vc.is_playing() or vc.is_paused():
             vc.stop()
@@ -116,17 +96,6 @@ async def control(guild: discord.Guild, action: str) -> str:
             await vc.disconnect()
             return "已離開語音頻道。"
         return "已停止播放。"
-
-    if mode == "spotify":
-        if action == "toggle":
-            info = await music_spotify.playback_info()
-            action = "pause" if info and info["playing"] else "resume"
-        api = {"pause": "pause", "resume": "resume", "skip": "next", "previous": "previous"}[action]
-        ok, msg = await music_spotify.control(api)
-        if not ok:
-            return msg
-        await asyncio.sleep(0.8)            # Spotify 要一點時間才會回報新狀態
-        return {"pause": "已暫停。", "resume": "繼續播放。", "next": "下一首。", "previous": "上一首。"}[api]
 
     if mode == "youtube":
         if action == "toggle":
@@ -218,16 +187,6 @@ async def refresh(guild_id: int, force: bool = False) -> None:
         log.debug("更新面板失敗:%s", e)
 
 
-async def _poll(guild_id: int) -> None:
-    """Spotify 換歌不會通知我們,所以每幾秒看一次。"""
-    while guild_id in _panels and music_common.get_mode(guild_id) == "spotify":
-        await asyncio.sleep(7)
-        try:
-            await refresh(guild_id)
-        except Exception:
-            log.debug("輪詢失敗", exc_info=True)
-
-
 async def show(guild: discord.Guild, channel) -> None:
     """在頻道最下面貼一個新的面板,舊的刪掉。"""
     gid = guild.id
@@ -241,8 +200,6 @@ async def show(guild: discord.Guild, channel) -> None:
             pass
     _panels[gid] = await channel.send(embed=_embed(st), view=PlayerView())
     _last[gid] = st
-    if music_common.get_mode(gid) == "spotify" and (gid not in _pollers or _pollers[gid].done()):
-        _pollers[gid] = asyncio.create_task(_poll(gid))
 
 
 music_common.set_change_listener(refresh)

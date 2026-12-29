@@ -1,4 +1,4 @@
-"""讓卡歐在語音頻道把回覆念出來。預設 edge-tts(快、雲端也能用),也可接本機 BreezyVoice。"""
+"""讓艾蓮在語音頻道把回覆念出來。用 edge-tts。"""
 from __future__ import annotations
 
 import asyncio
@@ -8,7 +8,6 @@ import tempfile
 from pathlib import Path
 
 import discord
-import httpx
 
 import config
 import music_common
@@ -44,23 +43,10 @@ async def _edge(text: str, path: Path) -> None:
     await asyncio.wait_for(edge_tts.Communicate(text, config.TTS_VOICE, rate=config.TTS_RATE).save(str(path)), 30)
 
 
-async def _breezy(text: str, path: Path) -> None:
-    async with httpx.AsyncClient(timeout=60) as client:
-        r = await client.post(config.BREEZY_URL.rstrip("/") + "/v1/audio/speech", json={"input": text})
-        r.raise_for_status()
-        path.write_bytes(r.content)
-
-
 async def synthesize(text: str) -> Path:
     fd = tempfile.NamedTemporaryFile(prefix="kao_tts_", suffix=".audio", delete=False)
     fd.close()
     path = Path(fd.name)
-    if config.TTS_PROVIDER == "breezy":
-        try:
-            await _breezy(text, path)
-            return path
-        except Exception as e:
-            log.warning("BreezyVoice 沒回應(%r),改用 edge-tts", e)
     try:
         await _edge(text, path)
     except BaseException:
@@ -72,7 +58,7 @@ async def synthesize(text: str) -> Path:
 def _busy(vc: discord.VoiceClient) -> bool:
     """音樂在播、暫停中、或下載中就不插話。"""
     gid = vc.guild.id
-    return (vc.is_playing() or vc.is_paused() or music_common.get_mode(gid) == "spotify"
+    return (vc.is_playing() or vc.is_paused()
             or bool(getattr(music_youtube.get_queue(gid), "loading", False)))
 
 

@@ -1,4 +1,4 @@
-"""YouTube / Spotify 共用的部分:曲目資料結構、語音頻道連線、播放模式切換、點歌嵌入面板。"""
+"""音樂共用的部分:曲目資料結構、語音頻道連線、點歌嵌入面板。"""
 from __future__ import annotations
 
 import logging
@@ -119,14 +119,10 @@ async def ensure_voice(guild: discord.Guild, member) -> discord.VoiceClient:
         log.info("[VOICE] 已加入語音頻道:%s", channel.name)
     elif vc.channel.id != channel.id:
         # 跨頻道移動：停止舊頻道的播放並清空舊佇列，讓新頻道點的第一首歌直接開始播
-        import music_spotify
         import music_youtube
 
         gid = guild.id
-        old_mode = get_mode(gid)
         music_youtube.clear_queue(gid)
-        if old_mode == "spotify":
-            await music_spotify.control("pause")
         set_mode(gid, None)
         if vc.is_playing() or vc.is_paused():
             vc.stop()

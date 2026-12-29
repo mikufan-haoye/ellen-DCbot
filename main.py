@@ -1,4 +1,4 @@
-"""入口。負責:連上 Discord、判斷什麼時候該回話、手動指令(!cmd 等)。
+"""入口。負責:連上 Discord、判斷什麼時候該回話、手動指令(?yt 等)。
 
 真正的「腦」在 llm_agent.py,「手」在 tools.py。
 啟動:  python main.py
@@ -14,25 +14,22 @@ from discord.ext import commands, tasks
 
 import config
 import dice
-import file_search
 import features
 import llm_agent
-import memory_store
 import music_player
 import reminders
 import slash
 import tts
 import vision
 import weather
-from tools import PANEL_SENT, PLAYER_SENT, ToolContext, execute_tool, run_shell
+from tools import PANEL_SENT, PLAYER_SENT, ToolContext, execute_tool
 
-log = logging.getLogger("main")      # logging 的設定由啟動端負責(launcher.py 或下方的 __main__)
+log = logging.getLogger("main")      # logging 在下方 __main__ 設定
 
 intents = discord.Intents.default()
 intents.message_content = True          # 需要在開發者後台打開 Message Content Intent
 bot = commands.Bot(command_prefix=config.COMMAND_PREFIX, intents=intents, help_command=None)
 agent = llm_agent.LLMAgent()
-file_search.set_summarizer(agent.summarize)
 slash.register(bot, agent)
 _background: set[asyncio.Task] = set()
 _synced = False
@@ -109,7 +106,7 @@ async def on_message(message: discord.Message):
         await bot.process_commands(message)
         return
 
-    # Discord 有時候 @卡歐 會選到同名的「機器人身分組」,那個也算叫他
+    # Discord 有時候 @艾蓮 會選到同名的「機器人身分組」,那個也算叫他
     own_role = message.guild.self_role if message.guild else None
     mentioned = bot.user in message.mentions or (own_role is not None and own_role in message.role_mentions)
     in_chat_channel = message.channel.id in config.CHAT_CHANNEL_IDS
@@ -141,10 +138,6 @@ async def handle_chat(message: discord.Message) -> None:
         await send_long(message, reply)
     if reply and message.guild and tts.enabled(message.guild.id) and getattr(message.author, "voice", None):
         spawn(tts.speak(message.guild, message.author, reply))
-    if config.MEMORY_ENABLED and not images:
-        lines = memory_store.store.note(message.author.id, text)
-        if lines:
-            spawn(agent.extract_facts(message.author.id, lines))
 
 
 async def handle_direct(message: discord.Message, text: str) -> bool:
@@ -155,15 +148,6 @@ async def handle_direct(message: discord.Message, text: str) -> bool:
         if reply:
             await message.reply(reply[:1900], mention_author=False,
                                 allowed_mentions=discord.AllowedMentions.none())
-        return True
-    query = file_search.parse_command(text)
-    if query:
-        if config.CLOUD_MODE or message.author.id not in config.ADMIN_IDS:
-            await message.reply("這個我不能幫你做。", mention_author=False)
-            return True
-        async with message.channel.typing():
-            if not await file_search.search_and_show(message.channel, query):
-                await message.reply("找不到。", mention_author=False)
         return True
     return False
 
@@ -204,23 +188,10 @@ async def on_command_error(ctx: commands.Context, error: Exception):
     log.error("指令錯誤:%s", error, exc_info=error)
 
 
-# ───────── 手動指令(全部限管理者) ─────────
-@bot.command(name="cmd")
-@admin_only()
-async def cmd_(ctx: commands.Context, *, command: str):
-    """!cmd dir  -> 直接在電腦上執行終端機指令,不經過 AI。"""
-    if config.CLOUD_MODE:
-        await ctx.reply("雲端版不能用。", mention_author=False)
-        return
-    async with ctx.typing():
-        out = await run_shell(command)
-    for i in range(0, len(out), 1900):
-        await ctx.send(f"```\n{out[i:i + 1900]}\n```")
-
-
-async def _search_panel(ctx: commands.Context, source: str, query: str) -> None:
+# ───────── 手動指令 ─────────
+async def _search_panel(ctx: commands.Context, query: str) -> None:
     tctx = ToolContext.from_message(bot, ctx.message)
-    result = await execute_tool("search_music", {"source": source, "query": query}, tctx)
+    result = await execute_tool("search_music", {"query": query}, tctx)
     if result not in (PANEL_SENT, PLAYER_SENT):
         await ctx.reply(result, mention_author=False)
 
@@ -231,30 +202,11 @@ async def roll_cmd(ctx: commands.Context, *, expr: str = "1d6"):
     await ctx.reply(dice.roll(expr) or "格式像這樣:1d6、2d20+3", mention_author=False)
 
 
-@bot.command(name="find")
-@admin_only()
-async def find_cmd(ctx: commands.Context, *, query: str):
-    """!find 關鍵字 -> 找電腦裡的檔案"""
-    if config.CLOUD_MODE:
-        await ctx.reply("雲端版不能用。", mention_author=False)
-        return
-    async with ctx.typing():
-        if not await file_search.search_and_show(ctx.channel, query):
-            await ctx.reply("找不到。", mention_author=False)
-
-
 @bot.command(name="yt")
 async def yt(ctx: commands.Context, *, query: str):
-    """!yt 關鍵字或網址 -> YouTube 點歌面板"""
+    """?yt 關鍵字或網址 -> YouTube 點歌面板"""
     async with ctx.typing():
-        await _search_panel(ctx, "youtube", query)
-
-
-@bot.command(name="sp")
-async def sp(ctx: commands.Context, *, query: str):
-    """!sp 關鍵字 -> Spotify 點歌面板"""
-    async with ctx.typing():
-        await _search_panel(ctx, "spotify", query)
+        await _search_panel(ctx, query)
 
 
 def _make_music_command(action: str):
@@ -296,16 +248,7 @@ async def queue_cmd(ctx: commands.Context):
     result = await execute_tool("music_control", {"action": "queue"}, ToolContext.from_message(bot, ctx.message))
     await ctx.reply(result, mention_author=False)
 
-@bot.command(name="like", aliases=["splike", "love"])
-async def liked_cmd(ctx: commands.Context):
-    """!like -> 播放本機 Spotify 已按讚的歌曲（喜愛內容）"""
-    async with ctx.typing():
-        tctx = ToolContext.from_message(bot, ctx.message)
-        result = await execute_tool("play_spotify_liked", {"shuffle": True}, tctx)
-        if result != PLAYER_SENT:
-            await ctx.reply(result, mention_author=False)
-
-# ───────── 啟動 / 停止(launcher.py 會在背景執行緒呼叫) ─────────
+# ───────── 啟動 / 停止 ─────────
 _loop: asyncio.AbstractEventLoop | None = None
 
 
@@ -321,19 +264,13 @@ def run() -> None:
     asyncio.run(_runner())
 
 
-def stop(timeout: float = 10) -> None:
-    """從別的執行緒要求機器人正常關閉。"""
-    if _loop is not None and _loop.is_running():
-        asyncio.run_coroutine_threadsafe(bot.close(), _loop).result(timeout)
-
-
 if __name__ == "__main__":
     # 純終端機模式(沒有記錄視窗):python main.py
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         handlers=[logging.StreamHandler(sys.stdout),
-                  logging.FileHandler(config.BASE_DIR / ("bot.log" if config.BOT_PROFILE == "kao" else f"{config.BOT_PROFILE}.log"),
+                  logging.FileHandler(config.BASE_DIR / "ellen.log",
                                       encoding="utf-8")],
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)

@@ -1,4 +1,4 @@
-"""斜線指令。大部分只是把參數組成文字,交給 features.handle,跟 @卡歐 同一套。"""
+"""斜線指令。大部分只是把參數組成文字,交給 features.handle,跟 @艾蓮 同一套。"""
 from __future__ import annotations
 
 import logging
@@ -9,7 +9,6 @@ from discord import app_commands
 
 import config
 import features
-import file_search
 import tts
 from tools import PANEL_SENT, PLAYER_SENT, ToolContext, execute_tool
 
@@ -100,23 +99,6 @@ def register(bot, agent) -> None:
     async def say(i: discord.Interaction, text: str):
         await run(i, f"念 {text}", True)
 
-    if config.MEMORY_ENABLED:
-        @tree.command(name="memory", description=f"看{config.BOT_NAME}記得你什麼")
-        async def memory(i: discord.Interaction):
-            await run(i, "你記得什麼", True)
-
-        @tree.command(name="remember", description=f"叫{config.BOT_NAME}記住一件事")
-        async def remember(i: discord.Interaction, text: str):
-            await run(i, f"記住 {text}", True)
-
-        @tree.command(name="forget", description="忘掉一件事(填編號或 全部)")
-        async def forget(i: discord.Interaction, what: str):
-            await run(i, f"忘記 {what}", True)
-
-        @tree.command(name="automemory", description="自動整理長期記憶開關")
-        async def automemory(i: discord.Interaction, switch: Literal["開", "關"]):
-            await run(i, f"自動記憶 {switch}", True)
-
     @tree.command(name="ask", description=f"跟{config.BOT_NAME}說話,可附圖片")
     async def ask(i: discord.Interaction, text: str, image: discord.Attachment | None = None):
         await i.response.defer(thinking=True)
@@ -132,8 +114,8 @@ def register(bot, agent) -> None:
             await tts.speak(i.guild, i.user, reply)
 
     @tree.command(name="play", description="點歌")
-    async def play(i: discord.Interaction, query: str, source: Literal["youtube", "spotify"] = "youtube"):
-        await tool(i, "search_music", {"source": source, "query": query})
+    async def play(i: discord.Interaction, query: str):
+        await tool(i, "search_music", {"query": query})
 
     for name, action, desc in (("queue", "queue", "看播放佇列"), ("skip", "skip", "下一首"),
                                ("prev", "previous", "上一首"), ("pause", "pause", "暫停"),
@@ -144,16 +126,6 @@ def register(bot, agent) -> None:
                 await tool(i, "music_control", {"action": action})
             return cb
         tree.add_command(app_commands.Command(name=name, description=desc, callback=make()))
-
-    if not config.CLOUD_MODE:
-        @tree.command(name="find", description="找電腦裡的檔案(限管理者)")
-        async def find(i: discord.Interaction, keyword: str):
-            if i.user.id not in config.ADMIN_IDS:
-                await i.response.send_message("這個我不能幫你做。", ephemeral=True)
-                return
-            await i.response.defer(thinking=True)
-            found = await file_search.search_and_show(i.channel, keyword)
-            await send(i, "找到了。" if found else "找不到。")
 
     @tree.error
     async def on_error(i: discord.Interaction, error: Exception):

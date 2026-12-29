@@ -11,7 +11,7 @@ _KAOMOJI = re.compile(r"[（(][^（()）\n]{0,12}[≧≦▽∀ωДﾟ･´｀ˊ�
 # 偽指令列,例如:_agent_desktop -run xxx
 _CLI_LINE = re.compile(r"(?m)^[ \t]*_\w+[ \t]+-{1,2}\w+.*$")
 _EMPTY_FENCE = re.compile(r"```[a-zA-Z]*\s*```")
-_NAME_PREFIX = re.compile(r"^\s*(?:卡歐|艾蓮)\s*[:：]\s*")
+_NAME_PREFIX = re.compile(r"^\s*艾蓮\s*[:：]\s*")
 _JSON_KEY = re.compile(r'"[^"\n]+"\s*:')
 
 

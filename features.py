@@ -1,15 +1,13 @@
 """固定格式的指令(提醒、天氣、抽籤、語音、記憶、骰子)。
 
-@卡歐 和斜線指令都走這裡,所以兩邊行為一樣,也不需要經過 AI。
+@艾蓮 和斜線指令都走這裡,所以兩邊行為一樣,也不需要經過 AI。
 """
 from __future__ import annotations
 
 import re
 
-import config
 import dice
 import draw
-import memory_store
 import reminders
 import tts
 import weather
@@ -21,7 +19,6 @@ HELP = """**可以這樣叫我**(前面 @我,或打 / 選指令)
 倒數:倒數 1/10 期末考、倒數、取消倒數 1
 天氣:天氣 台中、每日天氣 開 07:30 台北、每日天氣 關
 語音:語音 開、語音 關、念 想講的話
-記憶:記住…、你記得什麼、忘記 2、忘記全部、自動記憶 開/關
 看圖:傳圖片時 @我
 音樂:直接說想聽什麼,或 /play"""
 
@@ -32,11 +29,8 @@ async def handle(user_id: int, channel_id: int, guild, member, can_manage: bool,
     if not text:
         return None
     if text in ("指令", "幫助", "help", "你會什麼", "你會什麼?", "你會什麼？"):
-        if config.MEMORY_ENABLED:
-            return HELP
-        return "\n".join(line for line in HELP.split("\n") if not line.startswith("記憶:"))
-    reply = (dice.roll(text) or (memory_store.handle_command(user_id, text) if config.MEMORY_ENABLED else None)
-             or draw.handle(user_id, text) or reminders.handle(user_id, channel_id, text))
+        return HELP
+    reply = (dice.roll(text) or draw.handle(user_id, text) or reminders.handle(user_id, channel_id, text))
     if reply is not None:
         return reply
     reply = await weather.handle(channel_id, user_id, can_manage, text)

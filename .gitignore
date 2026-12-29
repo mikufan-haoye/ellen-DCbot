@@ -1,30 +1,11 @@
 # 金鑰與個人資料,絕對不要推上去
 .env
 *.env
-*token*.json
-.spotify_cache
 data/
 *.log
-
-# 備份、環境、大檔
-backup_*/
-.venv/
 __pycache__/
 *.pyc
-*.exe
-*.webm
-*.wav
-*.mp3
-build/
-dist/
 
-遊戲素材/
-
-# 只在自己電腦用的工具和筆記,雲端不需要
+# 只在自己電腦用的
 啟動艾蓮.bat
 推上GitHub.bat
-update.bat
-test_voice.py
-待辦清單.md
-使用說明.md
-雲端部署.md
