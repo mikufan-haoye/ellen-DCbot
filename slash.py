@@ -100,21 +100,22 @@ def register(bot, agent) -> None:
     async def say(i: discord.Interaction, text: str):
         await run(i, f"念 {text}", True)
 
-    @tree.command(name="memory", description=f"看{config.BOT_NAME}記得你什麼")
-    async def memory(i: discord.Interaction):
-        await run(i, "你記得什麼", True)
+    if config.MEMORY_ENABLED:
+        @tree.command(name="memory", description=f"看{config.BOT_NAME}記得你什麼")
+        async def memory(i: discord.Interaction):
+            await run(i, "你記得什麼", True)
 
-    @tree.command(name="remember", description=f"叫{config.BOT_NAME}記住一件事")
-    async def remember(i: discord.Interaction, text: str):
-        await run(i, f"記住 {text}", True)
+        @tree.command(name="remember", description=f"叫{config.BOT_NAME}記住一件事")
+        async def remember(i: discord.Interaction, text: str):
+            await run(i, f"記住 {text}", True)
 
-    @tree.command(name="forget", description="忘掉一件事(填編號或 全部)")
-    async def forget(i: discord.Interaction, what: str):
-        await run(i, f"忘記 {what}", True)
+        @tree.command(name="forget", description="忘掉一件事(填編號或 全部)")
+        async def forget(i: discord.Interaction, what: str):
+            await run(i, f"忘記 {what}", True)
 
-    @tree.command(name="automemory", description="自動整理長期記憶開關")
-    async def automemory(i: discord.Interaction, switch: Literal["開", "關"]):
-        await run(i, f"自動記憶 {switch}", True)
+        @tree.command(name="automemory", description="自動整理長期記憶開關")
+        async def automemory(i: discord.Interaction, switch: Literal["開", "關"]):
+            await run(i, f"自動記憶 {switch}", True)
 
     @tree.command(name="ask", description=f"跟{config.BOT_NAME}說話,可附圖片")
     async def ask(i: discord.Interaction, text: str, image: discord.Attachment | None = None):

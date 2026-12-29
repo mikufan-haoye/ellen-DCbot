@@ -143,7 +143,7 @@ async def handle_chat(message: discord.Message) -> None:
         await send_long(message, reply)
     if reply and message.guild and tts.enabled(message.guild.id) and getattr(message.author, "voice", None):
         spawn(tts.speak(message.guild, message.author, reply))
-    if not images:
+    if config.MEMORY_ENABLED and not images:
         lines = memory_store.store.note(message.author.id, text)
         if lines:
             spawn(agent.extract_facts(message.author.id, lines))

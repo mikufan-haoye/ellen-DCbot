@@ -32,8 +32,10 @@ async def handle(user_id: int, channel_id: int, guild, member, can_manage: bool,
     if not text:
         return None
     if text in ("指令", "幫助", "help", "你會什麼", "你會什麼?", "你會什麼？"):
-        return HELP
-    reply = (dice.roll(text) or memory_store.handle_command(user_id, text)
+        if config.MEMORY_ENABLED:
+            return HELP
+        return "\n".join(line for line in HELP.split("\n") if not line.startswith("記憶:"))
+    reply = (dice.roll(text) or (memory_store.handle_command(user_id, text) if config.MEMORY_ENABLED else None)
              or draw.handle(user_id, text) or reminders.handle(user_id, channel_id, text))
     if reply is not None:
         return reply

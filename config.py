@@ -228,6 +228,7 @@ INTERJECT_RULES = """【插嘴情境】
 # 不設 = 卡歐(本機);BOT_PROFILE=ellen = 艾蓮(雲端)
 BOT_PROFILE = _env("BOT_PROFILE").lower() or "kao"
 BOT_NAME = "卡歐"
+MEMORY_ENABLED = BOT_PROFILE != "ellen"      # 長期記憶(記住/忘記/自動整理);艾蓮不用
 if BOT_PROFILE == "ellen":
     from persona_ellen import ADMIN_RULES, PERSONA, PERSONA_LORE
     BOT_NAME = "艾蓮"
