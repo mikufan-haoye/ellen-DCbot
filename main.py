@@ -90,8 +90,6 @@ async def on_ready():
         log.warning("ADMIN_IDS 是空的:沒有人能使用電腦控制與語音工具")
     if not config.GEMINI_API_KEY and not config.ANTHROPIC_API_KEY:
         log.warning("沒有 GEMINI_API_KEY / ANTHROPIC_API_KEY:本地模型失敗時不會有備援")
-    if config.CLOUD_MODE:
-        log.info("雲端模式:不使用本機檔案、電腦控制、Spotify")
     global _synced
     if not _synced:
         _synced = True
