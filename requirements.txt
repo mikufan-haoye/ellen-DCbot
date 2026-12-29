@@ -8,11 +8,12 @@ yt-dlp[default]
 spotipy
 httpx
 beautifulsoup4
-pyautogui
-pyperclip
+pyautogui; sys_platform == "win32"
+pyperclip; sys_platform == "win32"
 pillow
 pypdf
 python-docx
 python-pptx
 openpyxl
 edge-tts
+deno; sys_platform == "linux"

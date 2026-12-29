@@ -20,7 +20,11 @@ else:
     BASE_DIR = Path(__file__).resolve().parent
 # 在同一台電腦跑第二個角色時,用這兩個環境變數分開設定檔和資料(啟動艾蓮.bat 會設)
 DATA_DIR = BASE_DIR / (os.environ.get("DATA_SUBDIR") or "data")
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:                      # 主機不給寫那個位置時,退回程式旁邊的 data
+    DATA_DIR = BASE_DIR / "data"
+    DATA_DIR.mkdir(exist_ok=True)
 load_dotenv(BASE_DIR / (os.environ.get("ENV_FILE") or ".env"))
 
 
