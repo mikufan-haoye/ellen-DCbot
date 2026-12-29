@@ -19,3 +19,12 @@ build/
 dist/
 
 遊戲素材/
+
+# 只在自己電腦用的工具和筆記,雲端不需要
+啟動艾蓮.bat
+推上GitHub.bat
+update.bat
+test_voice.py
+待辦清單.md
+使用說明.md
+雲端部署.md
